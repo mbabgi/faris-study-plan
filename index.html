@@ -1,0 +1,440 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap">
+<style>
+html{direction:rtl}
+body{margin:0}
+
+/* Layout: a study planner. Sticky top bar with tabs, single column of "today" cards; quiz opens as a full-screen sheet. */
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --sunk:#e8ecea; --ink:#16231f; --muted:#5b6b66; --line:#d6ddda;
+  --accent:#0e7c66; --accent-ink:#ffffff; --accent-soft:#d7efe8;
+  --good:#1f8a4c; --good-soft:#dcf2e4; --warn:#b26a00; --warn-soft:#fbecd2; --bad:#c2412d; --bad-soft:#fbe0da;
+  --t-beb:#0e7c66; --t-math:#3b4cc0; --t-fly:#c03a5b; --t-quran:#2f7d32; --t-school:#a86400; --t-mix:#56636a;
+  --display:"Readex Pro","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --body:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1715; --surface:#17221f; --sunk:#1f2c28; --ink:#e6eeeb; --muted:#9aaba5; --line:#2b3a36;
+  --accent:#3cc2a1; --accent-ink:#06231c; --accent-soft:#173a32;
+  --good:#5ccf8a; --good-soft:#163524; --warn:#f0ad4e; --warn-soft:#3a2b12; --bad:#f2836f; --bad-soft:#3d1d17;
+  --t-beb:#3cc2a1; --t-math:#8f9cff; --t-fly:#f2809c; --t-quran:#77c97b; --t-school:#e9a94a; --t-mix:#a3b1b7;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1715; --surface:#17221f; --sunk:#1f2c28; --ink:#e6eeeb; --muted:#9aaba5; --line:#2b3a36;
+  --accent:#3cc2a1; --accent-ink:#06231c; --accent-soft:#173a32;
+  --good:#5ccf8a; --good-soft:#163524; --warn:#f0ad4e; --warn-soft:#3a2b12; --bad:#f2836f; --bad-soft:#3d1d17;
+  --t-beb:#3cc2a1; --t-math:#8f9cff; --t-fly:#f2809c; --t-quran:#77c97b; --t-school:#e9a94a; --t-mix:#a3b1b7;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.3;text-wrap:balance;margin:0}
+h1{font-size:1.6rem} h2{font-size:1.2rem} h3{font-size:1.05rem}
+p{margin:0}
+a{color:var(--accent)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.topin{display:flex;align-items:center;gap:12px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.mark{width:38px;height:38px;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:1.2rem;flex:none}
+.brand small{display:block;color:var(--muted);font-size:.8rem;line-height:1.3}
+.brand b{font-family:var(--display);font-size:1.05rem;line-height:1.2}
+.ring{flex:none;position:relative;width:46px;height:46px}
+.ring svg{transform:rotate(-90deg)}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:.72rem;font-weight:600}
+.modebtn{flex:none;border:1px solid var(--line);background:var(--sunk);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:500}
+.pin{display:grid;gap:14px;justify-items:center;text-align:center;padding-block:40px}
+.pin input{font-size:2rem;letter-spacing:12px;text-align:center;width:200px;font-family:var(--display)}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+nav.tabs a{flex:none;text-decoration:none;color:var(--muted);padding:7px 14px;border-radius:999px;font-weight:500;font-size:.95rem}
+nav.tabs a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+
+main{padding-block:20px 60px;display:grid;gap:22px}
+section{display:grid;gap:12px}
+.lede{color:var(--muted)}
+.hello{display:grid;gap:6px}
+.hello .date{color:var(--muted);font-size:.9rem}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.88rem}
+.chip b{font-family:var(--display)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--tc,var(--muted));flex:none}
+
+.task{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:10px;border-inline-start:5px solid var(--tc,var(--line))}
+.task .meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:.85rem}
+.task .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.task ol{margin:0;padding-inline-start:1.3em;display:grid;gap:6px}
+.task.done{opacity:.92}
+.btn{border:0;border-radius:11px;padding:10px 18px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-family:var(--display);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.ghost{background:var(--sunk);color:var(--ink)}
+.btn.sm{padding:6px 12px;font-size:.9rem}
+.btn:disabled{opacity:.5;cursor:default}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:600;background:var(--sunk);color:var(--muted)}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+
+.days{display:grid;gap:10px}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:8px}
+.day.today{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.day h3{display:flex;justify-content:space-between;gap:8px;font-size:1rem}
+.day ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.day li{display:flex;align-items:center;gap:8px;min-width:0}
+.day li .t{flex:1;min-width:0}
+.day li button{background:none;border:0;padding:0;color:var(--ink);text-align:start;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.check{width:20px;height:20px;border-radius:6px;border:2px solid var(--tc,var(--line));flex:none;display:grid;place-items:center;font-size:.75rem;color:var(--accent-ink)}
+.check.on{background:var(--tc,var(--accent))}
+
+.track{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:10px}
+.track .hd{display:flex;align-items:center;gap:10px}
+.rank{width:30px;height:30px;border-radius:9px;background:var(--tc);color:var(--surface);display:grid;place-items:center;font-family:var(--display);font-weight:700;flex:none}
+.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.bar{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+.bar .lbl{display:flex;justify-content:space-between}
+.bar .lbl b{color:var(--ink)}
+.meter{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--tc,var(--accent));border-radius:99px}
+
+.timeline{display:grid;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ev{display:grid;grid-template-columns:86px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ev:last-child{border-bottom:0}
+.ev .d{font-family:var(--display);font-weight:600;font-size:.9rem;line-height:1.25}
+.ev .d small{display:block;color:var(--muted);font-family:var(--body);font-weight:400}
+.ev .s{color:var(--muted);font-size:.85rem}
+.ev.past{opacity:.5}
+@media (max-width:480px){.ev{grid-template-columns:70px 1fr}.ev .cd{grid-column:2}}
+
+.att{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;border-inline-start:5px solid var(--tc,var(--line))}
+.att summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;list-style:none}
+.att summary::-webkit-details-marker{display:none}
+.att summary .t{flex:1;min-width:180px;font-weight:600}
+.att .body{display:grid;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.ans{display:grid;gap:2px;font-size:.92rem}
+.ans .q{color:var(--muted);white-space:pre-line}
+.ans .a{white-space:pre-line}
+.ans .a.ok{color:var(--good)} .ans .a.no{color:var(--bad)}
+.mark-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input[type=text],textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;max-width:100%}
+textarea{width:100%;min-height:110px;resize:vertical}
+.mark-form input[type=text]{flex:1;min-width:160px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.stat small{color:var(--muted);display:block}
+.stat b{font-family:var(--display);font-size:1.5rem}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:22px;text-align:center;color:var(--muted)}
+.note{background:var(--accent-soft);border-radius:var(--r);padding:12px 14px;font-size:.92rem}
+
+/* Quiz sheet */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet .wrap{max-width:680px;padding-block:16px 40px;display:grid;gap:18px}
+.qtop{display:flex;align-items:center;gap:12px}
+.qtop .x{background:var(--sunk);border:0;border-radius:10px;width:40px;height:40px;font-size:1.2rem;color:var(--ink);flex:none}
+.qt{font-size:.9rem;color:var(--accent);direction:ltr;min-width:48px;text-align:center;font-variant-numeric:tabular-nums}.qt.low{color:var(--bad)}
+.prog{flex:1;display:flex;gap:4px}
+.prog i{flex:1;height:7px;border-radius:9px;background:var(--sunk)}
+.prog i.ok{background:var(--good)} .prog i.no{background:var(--bad)} .prog i.cur{background:var(--accent)} .prog i.txt{background:var(--muted)}
+.passage{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;font-size:1.02rem;line-height:1.8}
+.lesson{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin:8px 0}.lesson h2{margin:0 0 8px;font-size:1.2rem}.lesson .ltext{white-space:pre-line;line-height:1.8;font-size:1.05rem}.lesson .passage{white-space:pre-line;margin-top:12px}
+.qtext{font-family:var(--display);font-size:1.2rem;font-weight:500;white-space:pre-line;line-height:1.6}
+.opts{display:grid;gap:10px}
+.opt{background:var(--surface);border:2px solid var(--line);border-radius:var(--r);padding:14px 16px;text-align:start;font-size:1.05rem;color:var(--ink)}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt.ok{border-color:var(--good);background:var(--good-soft)}
+.opt.no{border-color:var(--bad);background:var(--bad-soft)}
+.numin{font-size:1.4rem;padding:12px 14px;width:100%;text-align:center;font-family:var(--display)}
+.fb{border-radius:var(--r);padding:12px 14px;font-weight:500}
+.fb.ok{background:var(--good-soft);color:var(--good)} .fb.no{background:var(--bad-soft);color:var(--bad)}
+.pic{white-space:pre;direction:ltr;unicode-bidi:isolate;text-align:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",monospace;font-size:1.55rem;line-height:1.3;letter-spacing:2px;margin:10px auto;padding:10px;background:var(--surface,#fff);border:1px solid var(--line,#ddd);border-radius:12px;overflow-x:auto;max-width:100%}.fb .pic{font-size:1.35rem}.fb p{white-space:pre-line}.bl{unicode-bidi:isolate;direction:ltr}
+.pic .pl{white-space:pre;text-align:center;min-height:1.3em}.pic .pt{unicode-bidi:isolate}.pic .ar{letter-spacing:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:.75em}.pic .pl[dir=rtl]{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:1.1rem;white-space:normal;letter-spacing:0}.pic .pl[dir=rtl] .ar{font-size:1em}
+.fb p{color:var(--ink);font-weight:400;margin-top:4px}
+.qact{display:flex;gap:10px;justify-content:flex-end}
+.hint{color:var(--muted);font-size:.9rem}
+.score{display:grid;justify-items:center;gap:8px;text-align:center;padding-block:20px}
+.score .big{font-family:var(--display);font-size:3rem;font-weight:700;line-height:1}
+.stars{font-size:2rem;letter-spacing:4px;color:var(--warn)}
+[dir="ltr"] .opt,[dir="ltr"].qtext{text-align:left}
+@media (prefers-reduced-motion:no-preference){.opt,.btn{transition:transform .12s ease,background .15s ease}.opt:active,.btn:active{transform:scale(.98)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="topin">
+      <div class="brand"><div class="mark" aria-hidden="true">ف</div><div><b>منصة فارس</b><small id="weekLabel">خطة المذاكرة والمتابعة</small></div></div>
+      <button class="modebtn" id="modeBtn" hidden></button><div class="ring" id="ring" title="إنجاز الأسبوع"></div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="الأقسام"></nav>
+  </div>
+</header>
+<main class="wrap" id="main" aria-live="polite"></main>
+<div class="sheet" id="sheet" hidden></div>
+
+<script>
+const PTABS=[["today","اليوم"],["week","الأسبوع"],["tracks","الأولويات"],["exams","المواعيد"],["results","النتائج"]];
+const STABS=[["today","اليوم"],["myweek","أسبوعي"],["mine","أدائي"]];
+const TABS_=()=>S.mode==="student"?STABS:PTABS;
+const LEVELS=["مستقل","بتلميح","احتاج شرح"];
+const S={mode:"student",owner:false,pinHash:null,pnotes:{},config:null,tracks:{},exams:[],tasks:[],quizzes:{},attempts:[],done:{},loaded:new Set(),status:"loading",me:null,run:null};
+let db=null,user=null;
+const API="https://script.google.com/macros/s/AKfycbzH3tZRA40BiJULzbxclFeQ0414ecUWQAw-gMlST5lVxRCm50pTX4H--wwxJ13D32bcHw/exec";
+async function gs(fn,...args){
+  if(fn==="getState"){const r=await fetch(API+"?action=state",{credentials:"omit"});return r.json()}
+  const body=fn==="saveAttempt"?{action:"saveAttempt",data:args[0]}:{action:"markDone",taskId:args[0],title:args[1]};
+  const r=await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});return r.json()}
+const $=s=>document.querySelector(s);
+function bd(s){const AL=/[\u0621-\u064A]/;return String(s).split("\n").map(l=>{if(!AL.test(l))return /^\s*$/.test(l)?esc(l):`<span class="bl" dir="ltr">${esc(l)}</span>`;let out="",run="";const fl=()=>{if(run){const m=run.match(/^(\s*)([\s\S]*?)(\s*)$/);out+=esc(m[1])+(m[2]?`<span class="bl" dir="ltr">${esc(m[2])}</span>`:"")+esc(m[3]);run=""}};for(const x of l.split(/(\s+)/)){if(/^\s*$/.test(x)||!AL.test(x))run+=x;else{fl();out+=esc(x)}}fl();return out}).join("\n")}
+function picH(s){const AW=/[ء-ي]{3,}/,BX=/[─-╿]/,AR=/[؀-ۿ]/,LA=/[A-Za-z]/;const tk=(t,ltr)=>/^\s*$/.test(t)?t:AR.test(t)?`<span class="pt ar">${esc(t)}</span>`:`<span class="pt"${ltr?"":' dir="ltr"'}>${esc(t)}</span>`;return `<div class="pic">`+String(s).split("\n").map(l=>{if(!l.trim())return `<div class="pl">&nbsp;</div>`;const dg=BX.test(l)||!AW.test(l);const m=l.match(/[A-Za-z؀-ۿ]/);const d=dg?"ltr":(m&&LA.test(m[0])?"ltr":"rtl");return `<div class="pl" dir="${d}">`+(dg?l:l.trim()).split(/(\s+)/).map(t=>tk(t,d==="ltr")).join("")+`</div>`}).join("")+`</div>`}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ar=n=>Number(n).toLocaleString("ar-EG");
+const tc=t=>`--tc:var(--t-${["beb","math","fly","quran","school"].includes(t)?t:"mix"})`;
+const todayISO=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Riyadh",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const dt=iso=>new Date(iso+"T12:00:00Z");
+const fmtDay=(iso,o={weekday:"long",day:"numeric",month:"long"})=>dt(iso).toLocaleDateString("ar-SA",{calendar:"gregory",timeZone:"UTC",...o});
+const daysTo=iso=>Math.round((dt(iso)-dt(todayISO()))/864e5);
+const normNum=s=>String(s??"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٫,]/g,".").replace(/\s+/g,"").trim();
+const trackName=id=>id==="mix"?"مراجعة شاملة":(S.tracks[id]?.name||id);
+
+function isDone(t){return !!S.done[t.id]||S.attempts.some(a=>a.taskId===t.id)}
+function weekTasks(){const c=S.config;return S.tasks.filter(t=>!c||(t.day>=c.weekStart&&t.day<=c.weekEnd)).sort((a,b)=>a.day.localeCompare(b.day)||a.order-b.order)}
+function latestByQuiz(track){const m={};for(const a of S.attempts){if(track&&a.track!==track)continue;if(a.total>0&&(!m[a.quizId]||a.at<m[a.quizId].at))m[a.quizId]=a}return Object.values(m)}
+function mastery(track){const l=latestByQuiz(track);if(!l.length)return null;return Math.round(l.reduce((s,a)=>s+a.score/a.total,0)/l.length*100)}
+const addDays=(iso,n)=>{const d=dt(iso);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+function upcoming7(){const td=todayISO(),end=addDays(td,6);return S.tasks.filter(t=>t.day>=td&&t.day<=end).sort((a,b)=>a.day.localeCompare(b.day)||a.order-b.order)}
+function weekPct(){const w=weekTasks();if(!w.length)return 0;return Math.round(w.filter(isDone).length/w.length*100)}
+
+function ring(p){return `<svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" fill="none" stroke="var(--sunk)" stroke-width="5"/><circle cx="23" cy="23" r="19" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(2*Math.PI*19).toFixed(1)}" stroke-dashoffset="${(2*Math.PI*19*(1-p/100)).toFixed(1)}"/></svg><span class="num">${ar(p)}٪</span>`}
+
+function route(){const h=location.hash.slice(1);return TABS_().some(t=>t[0]===h)?h:"today"}
+function normAtt(){const q=S.quizzes||{},ts=S.tasks||[];for(const a of S.attempts||[]){const z=q[a.quizId];if(z&&!a.quizTitle)a.quizTitle=z.title;if(z&&!a.track)a.track=z.track;if(!a.taskId){const t=ts.find(t=>t.quizId&&t.quizId===a.quizId);if(t)a.taskId=t.id}}}
+function render(){normAtt();
+  const r=route();
+  const mb=$("#modeBtn");mb.hidden=!S.owner||S.status!=="ready";mb.textContent=S.mode==="student"?"دخول ولي الأمر":"🔒 حوّل لوضع فارس";
+  $("#tabs").innerHTML=TABS_().map(([k,v])=>`<a href="#${k}" ${k===r?'aria-current="page"':""}>${v}</a>`).join("");
+  $("#weekLabel").textContent=(S.status==="ready"?(S.mode==="student"?"صفحة فارس · ":"لوحة ولي الأمر · "):"")+(S.config?.weekLabel||"خطة المذاكرة والمتابعة");
+  $("#ring").innerHTML=ring(weekPct());
+  const m=$("#main");
+  if(S.status==="signedout"){m.innerHTML=`<div class="empty"><h2>افتح الرابط وأنت مسجّل دخول</h2><p style="margin-top:8px">الخطة والاختبارات والنتائج محفوظة في حسابك على Claude. سجّل دخولك بالحساب اللي انضاف لهذي الصفحة، ثم افتح الرابط مرة ثانية.</p></div>`;return}
+  if(S.status==="loading"){m.innerHTML=`<div class="empty">جاري تحميل خطة فارس…</div>`;return}
+  if(S.status==="error"){m.innerHTML=`<div class="empty"><h2>ما قدرنا نحمّل الخطة</h2><p style="margin-top:8px">تأكد من الإنترنت ثم حدّث الصفحة. إذا تكررت، قل لبابا.</p></div>`;return}
+  if(!S.tasks.length){m.innerHTML=`<div class="empty">الخطة لسه ما نزلت. بتظهر هنا أول ما يجهزها بابا.</div>`;return}
+  m.innerHTML=({today:vToday,week:vWeek,tracks:vTracks,exams:vExams,results:vResults,myweek:vMyWeek,mine:vMine})[r]();
+}
+
+function countdownChips(){
+  const up=S.exams.filter(e=>daysTo(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  return `<div class="chips">${up.map(e=>{const d=daysTo(e.date);return `<span class="chip" style="${tc(e.track)}"><span class="dot"></span>${esc(e.title)} <b class="num">${d===0?"اليوم":d===1?"بكرة":"بعد "+ar(d)+" يوم"}</b></span>`}).join("")}</div>`
+}
+function taskCard(t){
+  const done=isDone(t),q=t.quizId&&S.quizzes[t.quizId];
+  const att=S.attempts.filter(a=>a.taskId===t.id).sort((a,b)=>(b.at||"").localeCompare(a.at||""))[0];
+  const dn=S.done[t.id];
+  let status=done?`<span class="pill good">✓ خلصت</span>`:`<span class="pill">ما بدأ</span>`;
+  if(att&&att.total)status=`<span class="pill ${att.score/att.total>=.8?"good":att.score/att.total>=.5?"warn":"bad"} num">✓ ${ar(att.score)} من ${ar(att.total)}</span>`;
+  let body="";
+  if(t.steps?.length)body+=`<ol>${t.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`;
+  let act="";
+  if(q)act=`<button class="btn" data-quiz="${esc(t.quizId)}" data-task="${esc(t.id)}">${att?"حلّه مرة ثانية":"ابدأ الاختبار"}</button>`;
+  else if(!dn)act=S.mode==="student"?`<button class="btn" data-quickdone="${esc(t.id)}">خلصتها ✓</button>`:`<button class="btn" data-mark="${esc(t.id)}">سجّل إنه خلص</button>`;
+  if(t.link)act+=` <a class="btn ghost" href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.linkLabel||"فتح الرابط")}</a>`;
+  const markForm=(!q&&!dn&&S.mode!=="student")?`<form class="mark-form" data-markform="${esc(t.id)}" hidden><select id="lv-${esc(t.id)}" required><option value="">كيف أنجزها فارس؟</option>${LEVELS.map(l=>`<option>${l}</option>`).join("")}</select><input type="text" id="nt-${esc(t.id)}" placeholder="ملاحظة قصيرة (اختياري)"><button class="btn sm">حفظ</button></form>`:"";
+  const dnNote=(dn&&S.mode!=="student")?`<p class="hint">${esc(dn.level||"")}${dn.note?" · "+esc(dn.note):""}</p>`:"";
+  return `<article class="task ${done?"done":""}" style="${tc(t.track)}">
+    <div class="meta"><span>${esc(trackName(t.track))}</span><span class="num">${ar(t.minutes)} دقيقة</span><span>${esc(t.who)}</span></div>
+    <div class="row"><h3>${esc(t.title)}</h3>${status}</div>
+    ${q?`<p class="hint">${esc(q.intro||"")}</p>`:""}${body}${dnNote}
+    <div class="row"><div>${act}</div></div>${markForm}
+  </article>`
+}
+function vToday(){
+  const td=todayISO(),w=S.mode==="student"?[...weekTasks().filter(t=>t.day<td),...upcoming7()]:weekTasks();
+  let list=w.filter(t=>t.day===td),label="جلسة اليوم";
+  if(!list.length){const nx=w.find(t=>!isDone(t));list=nx?w.filter(t=>t.day===nx.day&&!isDone(t)):[];label=nx?"الجلسة الجاية · "+fmtDay(nx.day):"خلصت جلسات الأسبوع"}
+  const left=w.filter(t=>!isDone(t)&&t.day<td);
+  return `<section class="hello"><p class="date">${fmtDay(td)}</p><h1>هلا فارس 👋</h1><p class="lede">${esc(S.config?.focus||"")}</p></section>
+  ${countdownChips()}
+  <section><h2>${esc(label)}</h2>${list.length?list.map(taskCard).join(""):`<div class="empty">ما فيه مهام باقية هالأسبوع. شوف «${S.mode==="student"?"أدائي":"النتائج"}».</div>`}</section>
+  ${left.length?`<section><h2>متأخرة من أيام سابقة</h2>${left.map(taskCard).join("")}</section>`:""}`
+}
+function vWeek(){
+  const w=weekTasks(),td=todayISO(),days=[...new Set(w.map(t=>t.day))];
+  return `<section><h1>خطة الأسبوع</h1><p class="lede">${esc(S.config?.note||"")}</p></section>
+  <div class="days">${days.map(d=>{const ts=w.filter(t=>t.day===d);const dc=ts.filter(isDone).length;return `<div class="day ${d===td?"today":""}"><h3><span>${fmtDay(d)}${d===td?" · اليوم":""}</span><span class="pill ${dc===ts.length?"good":""} num">${ar(dc)}/${ar(ts.length)}</span></h3><ul>${ts.map(t=>`<li style="${tc(t.track)}"><span class="check ${isDone(t)?"on":""}">${isDone(t)?"✓":""}</span><span class="t"><button data-goto="${esc(t.id)}">${esc(t.title)}</button></span><span class="hint num">${ar(t.minutes)} د</span></li>${S.expand===t.id?`<li style="display:block">${taskCard(t)}</li>`:""}`).join("")}</ul></div>`}).join("")}</div>`
+}
+function vMyWeek(){
+  const w=upcoming7(),td=todayISO(),days=[...new Set(w.map(t=>t.day))];
+  return `<section><h1>أسبوعي</h1><p class="lede">مهامك من اليوم إلى ${fmtDay(addDays(td,6),{weekday:"long",day:"numeric",month:"long"})}. اضغط على أي مهمة تفتحها.</p></section>
+  ${countdownChips()}
+  ${days.length?`<div class="days">${days.map(d=>{const ts=w.filter(t=>t.day===d);const dc=ts.filter(isDone).length;return `<div class="day ${d===td?"today":""}"><h3><span>${fmtDay(d)}${d===td?" · اليوم":""}</span><span class="pill ${dc===ts.length?"good":""} num">${ar(dc)}/${ar(ts.length)}</span></h3><ul>${ts.map(t=>`<li style="${tc(t.track)}"><span class="check ${isDone(t)?"on":""}">${isDone(t)?"✓":""}</span><span class="t"><button data-goto="${esc(t.id)}">${esc(t.title)}</button></span><span class="hint num">${ar(t.minutes)} د</span></li>${S.expand===t.id?`<li style="display:block">${taskCard(t)}</li>`:""}`).join("")}</ul></div>`}).join("")}</div>`:`<div class="empty">بابا بينزّل خطة الأيام الجاية قريب.</div>`}`
+}
+function vMine(){
+  const at=[...S.attempts].sort((a,b)=>(b.at||"").localeCompare(a.at||""));
+  const scored=at.filter(a=>a.total>0);
+  const avg=scored.length?Math.round(scored.reduce((s,a)=>s+a.score/a.total,0)/scored.length*100):null;
+  const tr=[...new Set(scored.map(a=>a.track))];
+  return `<section><h1>أدائي</h1><p class="lede">كل اختبار تحله يظهر هنا. افتح أي اختبار وشوف إجاباتك والإجابة الصح.</p></section>
+  <div class="stats"><div class="stat"><small>اختبارات حليتها</small><b class="num">${ar(at.length)}</b></div><div class="stat"><small>متوسط درجاتي</small><b class="num">${avg===null?"—":ar(avg)+"٪"}</b></div><div class="stat"><small>إنجاز الأسبوع</small><b class="num">${ar(weekPct())}٪</b></div></div>
+  ${tr.length?`<section><h2>مستواي في كل مسار</h2><div class="track"><div class="bars">${tr.map(id=>{const ms=mastery(id);return `<div class="bar" style="${tc(id)}"><div class="lbl"><span>${esc(trackName(id))}</span><b class="num">${ar(ms)}٪</b></div><div class="meter"><i style="width:${ms}%"></i></div></div>`}).join("")}</div></div></section>`:""}
+  <section><h2>اختباراتي</h2>${at.length?at.map(a=>attCard(a,true)).join(""):`<div class="empty">ما حليت اختبار للحين. ابدأ من «اليوم».</div>`}</section>`
+}
+function vTracks(){
+  const w=weekTasks();
+  const tr=Object.entries(S.tracks).sort((a,b)=>a[1].priority-b[1].priority);
+  return `<section><h1>الأولويات ونسبة التقدم</h1><p class="lede">الترتيب حسب الأقرب والأهم. «إنجاز الخطة» = المهام اللي خلصت هالأسبوع، و«مستوى الإتقان» = متوسط أول محاولة في كل اختبار (الإعادة بعد ما يشوف الحل ما تقيس الفهم).</p></section>
+  ${tr.map(([id,t])=>{const ts=w.filter(x=>x.track===id),dn=ts.filter(isDone).length,p=ts.length?Math.round(dn/ts.length*100):0,ms=mastery(id);const d=t.deadline?daysTo(t.deadline):null;
+  return `<article class="track" style="${tc(id)}"><div class="hd"><span class="rank num">${ar(t.priority)}</span><div style="flex:1;min-width:0"><h2>${esc(t.name)}</h2><p class="hint">${esc(t.deadlineLabel||"")}${t.deadline?` · ${fmtDay(t.deadline,{day:"numeric",month:"long"})}${d>=0?` (بعد ${ar(d)} يوم)`:""}`:""}</p></div></div>
+  <p>${esc(t.goal)}</p>
+  <div class="bars"><div class="bar"><div class="lbl"><span>إنجاز خطة الأسبوع</span><b class="num">${ar(dn)} من ${ar(ts.length)}</b></div><div class="meter"><i style="width:${p}%"></i></div></div>
+  <div class="bar"><div class="lbl"><span>مستوى الإتقان</span><b class="num">${ms===null?"بانتظار أول اختبار":ar(ms)+"٪"}</b></div><div class="meter"><i style="width:${ms||0}%"></i></div></div></div></article>`}).join("")}`
+}
+function vExams(){
+  const ex=[...S.exams].sort((a,b)=>a.date.localeCompare(b.date));
+  return `<section><h1>المواعيد والمقررات</h1><p class="lede">من جدول بنان للفترة الثانية، ومواعيد بيبراس. موعد Flyers تحدده المدرسة.</p></section>
+  <div class="timeline">${ex.map(e=>{const d=daysTo(e.date);return `<div class="ev ${d<0?"past":""}" style="${tc(e.track)}"><div class="d">${fmtDay(e.date,{day:"numeric",month:"short"})}<small>${fmtDay(e.date,{weekday:"long"})}</small></div><div style="min-width:0"><b>${esc(e.title)}</b><div class="s">${esc(e.scope)}</div></div><div class="cd"><span class="pill ${d>=0&&d<=7?"warn":""} num">${d<0?"انتهى":d===0?"اليوم":"بعد "+ar(d)+" يوم"}</span></div></div>`}).join("")}</div>`
+}
+function vResults(){
+  const at=[...S.attempts].sort((a,b)=>(b.at||"").localeCompare(a.at||""));
+  const scored=at.filter(a=>a.total>0);
+  const avg=scored.length?Math.round(scored.reduce((s,a)=>s+a.score/a.total,0)/scored.length*100):null;
+  const notes=Object.entries(S.done).map(([id,d])=>({...d,id,task:S.tasks.find(t=>t.id===id)})).filter(x=>x.task).sort((a,b)=>(b.at||"").localeCompare(a.at||""));
+  return `<section><h1>نتائج فارس</h1><p class="lede">كل اختبار يحله فارس يتسجل هنا تلقائيًا. افتح أي محاولة تشوف إجاباته، وحدد كيف أنجزها.</p></section>
+  <div class="stats"><div class="stat"><small>إنجاز الأسبوع</small><b class="num">${ar(weekPct())}٪</b></div><div class="stat"><small>اختبارات محلولة</small><b class="num">${ar(at.length)}</b></div><div class="stat"><small>متوسط الدرجات</small><b class="num">${avg===null?"—":ar(avg)+"٪"}</b></div></div>
+  <section><h2>محاولات الاختبارات</h2>${at.length?at.map(attCard).join(""):`<div class="empty">ما فيه محاولات للحين. أول اختبار في «اليوم».</div>`}</section>
+  ${notes.length?`<section><h2>مهام بدون اختبار</h2>${notes.map(n=>`<div class="att" style="${tc(n.task.track)}"><div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><b style="flex:1;min-width:180px">${esc(n.task.title)}</b><span class="pill good">${esc(n.level||"خلصت")}</span><span class="hint num">${n.at?fmtDay(n.at.slice(0,10),{day:"numeric",month:"short"}):""}</span></div>${n.note?`<p class="hint" style="margin-top:6px">${esc(n.note)}</p>`:""}</div>`).join("")}</section>`:""}`
+}
+function attCard(a,student){
+  const pn=S.pnotes[a.id]||{};
+  const p=a.total?a.score/a.total:null;
+  const same=S.attempts.filter(x=>x.quizId===a.quizId).sort((x,y)=>x.at.localeCompare(y.at)),nth=same.indexOf(a)+1;
+  const qq=(S.quizzes[a.quizId]?.questions||[]).filter(x=>x.type!=="lesson"),ans=(a.answers||[]).filter(x=>!x.lesson);
+  const when=new Date(a.at).toLocaleString("ar-SA",{calendar:"gregory",timeZone:"Asia/Riyadh",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+  return `<details class="att" style="${tc(a.track)}"><summary><span class="t">${esc(a.quizTitle||a.quizId||"اختبار")}</span>${a.total?`<span class="pill ${p>=.8?"good":p>=.5?"warn":"bad"} num">${ar(a.score)} من ${ar(a.total)}</span>`:""}${!student&&pn.level?`<span class="pill">${esc(pn.level)}</span>`:""}${nth>1?`<span class="pill num">إعادة ${ar(nth)}</span>`:""}<span class="hint num">${when}</span></summary>
+  <div class="body">${ans.map((x,i)=>`<div class="ans"><div class="q">${ar(i+1)}. ${esc(x.q||qq[i]?.q||"")}</div><div class="a ${x.correct===true?"ok":x.correct===false?"no":""}">${x.correct===true?"✓ ":x.correct===false?"✗ ":"✎ "}${esc(x.given||(x.correct===true?"صح":"(بدون إجابة)"))}${x.correct===false?` · الصح: ${esc(x.right)}`:""}</div></div>`).join("")}
+  ${student?"":`${pn.note?`<p class="note">ملاحظة بابا: ${esc(pn.note)}</p>`:""}
+  <form class="mark-form" data-attform="${esc(a.id)}"><select id="al-${esc(a.id)}"><option value="">كيف أنجزه؟</option>${LEVELS.map(l=>`<option ${pn.level===l?"selected":""}>${l}</option>`).join("")}</select><input type="text" id="an-${esc(a.id)}" placeholder="ملاحظة بابا" value="${esc(pn.note||"")}"><button class="btn sm">حفظ</button></form>`}</div></details>`
+}
+
+/* ---------- Quiz runner ---------- */
+function startQuiz(qid,taskId){const q=S.quizzes[qid];if(!q)return;S.run={qid,taskId,q,i:0,ans:[],checked:false,pick:null,startedAt:new Date().toISOString(),saved:false};$("#sheet").hidden=false;document.body.style.overflow="hidden";renderQuiz()}
+function closeQuiz(){clearInterval(S.tm);S.run=null;$("#sheet").hidden=true;$("#sheet").innerHTML="";document.body.style.overflow="";render()}
+function tickQ(){const R=S.run;if(!R||R.checked){clearInterval(S.tm);return}const left=Math.max(0,180-Math.floor((Date.now()-R.tqs)/1000));const el=$("#qTimer");if(el){el.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");el.classList.toggle("low",left<=30)}if(left===0){clearInterval(S.tm);timeUp()}}
+function timeUp(){const R=S.run,it=R.q.questions[R.i];if(it.type==="text"){nextQ();return}if(it.type==="mc"&&R.pick!==null||it.type==="num"&&($("#numAns")?.value||"").trim()){checkQ();return}const right=it.type==="mc"?it.options[it.answer]:it.answer;R.ans[R.i]={q:it.q,given:"",correct:false,right};R.checked=true;renderQuiz()}
+function renderQuiz(){
+  const R=S.run,q=R.q,dir=q.ltr?"ltr":"rtl",sh=$("#sheet");
+  if(R.i>=q.questions.length)return renderScore();
+  const it=q.questions[R.i];
+  const prog=q.questions.map((x,i)=>{const a=R.ans[i];return `<i class="${i===R.i?"cur":a?(a.correct===true?"ok":a.correct===false?"no":"txt"):""}"></i>`}).join("");
+  let input="";
+  if(it.type==="lesson"){const lastL=R.i===q.questions.length-1;sh.innerHTML=`<div class="wrap"><div class="qtop"><button class="x" id="qClose" aria-label="إغلاق">×</button><div class="prog">${prog}</div><span class="hint num">${ar(R.i+1)}/${ar(q.questions.length)}</span></div><div><p class="hint">${esc(q.title)} · شرح</p></div><div class="lesson" dir="${dir}">${it.title?`<h2>${esc(it.title)}</h2>`:""}<div class="ltext">${bd(it.q)}</div>${it.pic?`${picH(it.pic)}`:""}${it.example?`<div class="passage" dir="${dir}">${bd(it.example)}</div>`:""}</div><div class="qact"><button class="btn" id="qNext">${lastL?"إنهاء":(it.next||"فهمت، كمّل")}</button></div></div>`;sh.scrollTop=0;return}
+  if(it.type==="mc")input=`<div class="opts">${it.options.map((o,k)=>{let cls="";if(R.checked){if(k===it.answer)cls="ok";else if(k===R.pick)cls="no"}return `<button class="opt ${cls}" data-opt="${k}" aria-pressed="${R.pick===k}" ${R.checked?"disabled":""}>${bd(o)}</button>`}).join("")}</div>`;
+  else if(it.type==="num")input=`<input class="numin num" id="numAns" type="text" inputmode="decimal" autocomplete="off" placeholder="اكتب الرقم" value="${esc(R.pick??"")}" ${R.checked?"disabled":""}>`;
+  else input=`<textarea id="txtAns" placeholder="اكتب هنا…">${esc(R.pick??"")}</textarea>${it.hint?`<p class="hint">${bd(it.hint)}</p>`:""}`;
+  let fb="";
+  if(R.checked&&it.type!=="text"){const ok=R.ans[R.i].correct;fb=`<div class="fb ${ok?"ok":"no"}">${ok?"صح، ممتاز!":"مو صح هالمرة."+(it.type==="num"?" الجواب: "+bd(it.answer):"")}${it.explain?`<p>${bd(it.explain)}</p>`:""}${it.xpic?`${picH(it.xpic)}`:""}</div>`}
+  const last=R.i===q.questions.length-1;
+  const btn=it.type==="text"?`<button class="btn" id="qNext">${last?"إنهاء وحفظ":"التالي"}</button>`:R.checked?`<button class="btn" id="qNext">${last?"إنهاء وحفظ":"التالي"}</button>`:`<button class="btn" id="qCheck">تحقق</button>`;
+  sh.innerHTML=`<div class="wrap"><div class="qtop"><button class="x" id="qClose" aria-label="إغلاق">×</button><div class="prog">${prog}</div><span class="qt" id="qTimer" dir="ltr"></span><span class="hint num">${ar(R.i+1)}/${ar(q.questions.length)}</span></div>
+  <div><p class="hint">${esc(q.title)}</p></div>
+  ${it.passage?`<div class="passage" dir="${dir}">${bd(it.passage)}</div>`:""}
+  <div class="qtext" dir="${dir}">${bd(it.q)}</div>${it.pic?`${picH(it.pic)}`:""}<div dir="${dir}">${input}</div>${fb}<div class="qact">${btn}</div></div>`;
+  sh.scrollTop=0;
+  clearInterval(S.tm);if(R.tqi!==R.i){R.tqi=R.i;R.tqs=Date.now()}if(!R.checked){tickQ();S.tm=setInterval(tickQ,1000)}
+  const ni=$("#numAns");if(ni&&!R.checked){ni.focus();ni.addEventListener("keydown",e=>{if(e.key==="Enter")$("#qCheck")?.click()})}
+}
+function checkQ(){
+  const R=S.run,it=R.q.questions[R.i];
+  if(it.type==="mc"){if(R.pick===null)return;R.ans[R.i]={q:it.q,given:it.options[R.pick],correct:R.pick===it.answer,right:it.options[it.answer]}}
+  else{const v=($("#numAns")?.value||"").trim();if(!v)return;R.pick=v;const ok=normNum(v)===normNum(it.answer);R.ans[R.i]={q:it.q,given:v,correct:ok,right:it.answer}}
+  R.checked=true;renderQuiz();
+}
+function nextQ(){
+  const R=S.run,it=R.q.questions[R.i];
+  if(it.type==="text"){R.ans[R.i]={q:it.q,given:($("#txtAns")?.value||"").trim(),correct:null}}
+  if(it.type==="lesson"){R.ans[R.i]={q:"(شرح) "+(it.title||""),given:"",correct:null,lesson:true}}
+  R.i++;R.checked=false;R.pick=null;renderQuiz();
+}
+async function renderScore(){
+  const R=S.run,q=R.q,sh=$("#sheet");
+  const sc=R.ans.filter(a=>a.correct===true).length,tot=R.ans.filter(a=>a.correct!==null).length;
+  const p=tot?sc/tot:1,stars=p>=.9?3:p>=.6?2:1;
+  sh.innerHTML=`<div class="wrap"><div class="score"><div class="stars" aria-label="${stars} نجوم">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><div class="big num">${ar(sc)} / ${ar(tot)}</div><h2>${p>=.9?"شغل رهيب يا فارس!":p>=.6?"حلو! باقي شوي ونوصل للكامل.":"بداية، وبنتدرب على اللي فاتك."}</h2><p class="hint" id="saveState">جاري حفظ النتيجة…</p><button class="btn" id="qDone">رجوع</button></div></div>`;
+  if(R.saved)return;R.saved=true;
+  try{
+    const rec={taskId:R.taskId||null,quizId:R.qid,quizTitle:q.title,track:q.track,score:sc,total:tot,answers:R.ans};
+    const r=await gs("saveAttempt",rec);S.attempts.push({...rec,id:r.id,at:r.at});
+    $("#saveState")&&($("#saveState").textContent="تم حفظ النتيجة، وبابا بيشوفها. شوف «أدائي».");
+  }catch(e){$("#saveState")&&($("#saveState").textContent="ما انحفظت النتيجة ("+(e?.code||"خطأ")+"). صوّر الشاشة وأرسلها لبابا.");R.saved=false}
+}
+function me(){return S.me}
+
+/* ---------- Mode (فارس / ولي الأمر) ---------- */
+const LSK="fares-mode";
+function savedMode(){try{return localStorage.getItem(LSK)}catch(e){return null}}
+function setMode(m){S.mode=m;try{localStorage.setItem(LSK,m)}catch(e){}S.expand=null;if(location.hash&&location.hash!=="#today")location.hash="today";render()}
+async function hashPin(p){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fares:"+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function pinSheet(kind){
+  const sh=$("#sheet");sh.hidden=false;document.body.style.overflow="hidden";
+  const t=kind==="set"?["اختر رقم سري لولي الأمر","٤ أرقام. تحتاجه عشان ترجع من «وضع فارس» للوحة الكاملة."]:["رقم ولي الأمر السري","اكتب الرقم عشان تفتح اللوحة الكاملة."];
+  sh.innerHTML=`<div class="wrap"><div class="qtop"><button class="x" id="qClose" aria-label="إغلاق">×</button></div><form class="pin" id="pinForm" data-kind="${kind}"><h2>${t[0]}</h2><p class="hint">${t[1]}</p><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9٠-٩]{4}" required><p class="hint" id="pinMsg"></p><button class="btn">${kind==="set"?"حفظ وفتح وضع فارس":"فتح"}</button></form></div>`;
+  $("#pinIn").focus();
+}
+document.addEventListener("submit",async e=>{
+  if(e.target.id!=="pinForm")return;e.preventDefault();e.stopImmediatePropagation();
+  const v=normNum($("#pinIn").value);if(!/^\d{4}$/.test(v)){$("#pinMsg").textContent="اكتب ٤ أرقام.";return}
+  const h=await hashPin(v);
+  if(e.target.dataset.kind==="set"){try{await db.doc("parent/settings").set({pinHash:h,at:new Date().toISOString()});S.pinHash=h;closeQuiz();setMode("student")}catch(err){$("#pinMsg").textContent="ما انحفظ الرقم، جرّب مرة ثانية."}}
+  else{if(h===S.pinHash){closeQuiz();setMode("parent")}else{$("#pinMsg").textContent="الرقم غلط.";$("#pinIn").value=""}}
+},true);
+if(false)$("#modeBtn").addEventListener("click",()=>{if(S.mode==="student"){S.pinHash?pinSheet("check"):setMode("parent")}else{S.pinHash?setMode("student"):pinSheet("set")}});
+
+/* ---------- Events ---------- */
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button,a");if(!b)return;
+  if(b.dataset.quiz){startQuiz(b.dataset.quiz,b.dataset.task);return}
+  if(b.dataset.quickdone){b.disabled=true;const id=b.dataset.quickdone,t=S.tasks.find(x=>x.id===id);try{await gs("markDone",id,t?t.title:"");S.done[id]={done:true,at:new Date().toISOString()};render()}catch(err){b.disabled=false;b.textContent="ما انحفظت، جرّب مرة ثانية"}return}
+  if(b.dataset.mark){const f=document.querySelector(`[data-markform="${CSS.escape(b.dataset.mark)}"]`);if(f){f.hidden=false;b.hidden=true}return}
+  if(b.dataset.goto){S.expand=S.expand===b.dataset.goto?null:b.dataset.goto;render();return}
+  if(b.id==="qClose"||b.id==="qDone"){closeQuiz();return}
+  if(b.dataset.opt!==undefined&&S.run&&!S.run.checked){S.run.pick=+b.dataset.opt;renderQuiz();return}
+  if(b.id==="qCheck"){checkQ();return}
+  if(b.id==="qNext"){nextQ();return}
+});
+document.addEventListener("submit",async e=>{
+  const f=e.target;e.preventDefault();
+  const btn=f.querySelector("button");if(btn)btn.disabled=true;
+  try{
+    if(f.dataset.markform){const id=f.dataset.markform;const lv=$("#lv-"+CSS.escape(id)).value;if(!lv){btn.disabled=false;return}
+      await db.doc("taskdone/"+id).set({done:true,level:lv,note:$("#nt-"+CSS.escape(id)).value.trim(),at:new Date().toISOString(),by:S.me||null})}
+    if(f.dataset.attform){const id=f.dataset.attform;
+      await db.doc("parentnotes/"+id).set({level:$("#al-"+CSS.escape(id)).value,note:$("#an-"+CSS.escape(id)).value.trim(),at:new Date().toISOString()});if(btn){btn.textContent="انحفظ ✓"}}
+  }catch(err){if(btn){btn.disabled=false;btn.textContent="ما انحفظ، جرّب مرة ثانية"}}
+});
+window.addEventListener("hashchange",render);
+
+/* ---------- Data ---------- */
+function mark(name){S.loaded.add(name);if(S.loaded.size>=7&&S.status==="loading"){S.status="ready";clearTimeout(S.timer)}if(!S.run)render()}
+async function boot(){
+  render();
+  S.timer=setTimeout(()=>{if(S.status==="loading"){S.status="error";render()}},20000);
+  try{
+    const st=await gs("getState");
+    S.config=null;S.tracks={};S.exams=[];S.tasks=[];S.quizzes={};
+    for(const x of st.data){if(x.c==="config"&&x.id==="main")S.config=x.d;else if(x.c==="tracks")S.tracks[x.id]=x.d;else if(x.c==="exams")S.exams.push({id:x.id,...x.d});else if(x.c==="tasks")S.tasks.push({id:x.id,...x.d});else if(x.c==="quizzes")S.quizzes[x.id]=x.d}
+    S.attempts=st.attempts||[];S.done={};(st.done||[]).forEach(d=>S.done[d.taskId]={done:true,at:d.at});
+    S.status="ready";
+  }catch(e){S.status="error"}
+  clearTimeout(S.timer);render();
+}
+boot();
+</script>
+</body>
+</html>
