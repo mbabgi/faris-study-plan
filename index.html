@@ -154,7 +154,7 @@ textarea{width:100%;min-height:110px;resize:vertical}
 .numin{font-size:1.4rem;padding:12px 14px;width:100%;text-align:center;font-family:var(--display)}
 .fb{border-radius:var(--r);padding:12px 14px;font-weight:500}
 .fb.ok{background:var(--good-soft);color:var(--good)} .fb.no{background:var(--bad-soft);color:var(--bad)}
-.pic{white-space:pre;direction:ltr;unicode-bidi:isolate;text-align:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",monospace;font-size:1.55rem;line-height:1.3;letter-spacing:2px;margin:10px auto;padding:10px;background:var(--surface,#fff);border:1px solid var(--line,#ddd);border-radius:12px;overflow-x:auto;max-width:100%}.fb .pic{font-size:1.35rem}.fb p{white-space:pre-line}.bl{unicode-bidi:isolate;direction:ltr}
+.pic{white-space:pre;direction:ltr;unicode-bidi:isolate;text-align:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",monospace;font-size:1.55rem;line-height:1.3;letter-spacing:2px;margin:10px auto;padding:10px;background:var(--surface,#fff);border:1px solid var(--line,#ddd);border-radius:12px;overflow-x:auto;max-width:100%}.fb .pic{font-size:1.35rem}.fb p{white-space:pre-line}.bl{unicode-bidi:isolate;direction:ltr}.bl[dir=rtl]{direction:rtl}
 .pic .pl{white-space:pre;text-align:center;min-height:1.3em}.pic .pt{unicode-bidi:isolate}.pic .ar{letter-spacing:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:.75em}.pic .pl[dir=rtl]{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:1.1rem;white-space:normal;letter-spacing:0}.pic .pl[dir=rtl] .ar{font-size:1em}
 .fb p{color:var(--ink);font-weight:400;margin-top:4px}
 .qact{display:flex;gap:10px;justify-content:flex-end}
@@ -192,8 +192,37 @@ async function gs(fn,...args){
   const body=fn==="saveAttempt"?{action:"saveAttempt",data:args[0]}:{action:"markDone",taskId:args[0],title:args[1]};
   const r=await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});return r.json()}
 const $=s=>document.querySelector(s);
-function bd(s){const AL=/[\u0621-\u064A]/;return String(s).split("\n").map(l=>{if(!AL.test(l))return /^\s*$/.test(l)?esc(l):`<span class="bl" dir="ltr">${esc(l)}</span>`;let out="",run="";const fl=()=>{if(run){const m=run.match(/^(\s*)([\s\S]*?)(\s*)$/);out+=esc(m[1])+(m[2]?`<span class="bl" dir="ltr">${esc(m[2])}</span>`:"")+esc(m[3]);run=""}};for(const x of l.split(/(\s+)/)){if(/^\s*$/.test(x)||!AL.test(x))run+=x;else{fl();out+=esc(x)}}fl();return out}).join("\n")}
-function picH(s){const AW=/[ء-ي]{3,}/,BX=/[─-╿]/,AR=/[؀-ۿ]/,LA=/[A-Za-z]/;const tk=(t,ltr)=>/^\s*$/.test(t)?t:AR.test(t)?`<span class="pt ar">${esc(t)}</span>`:`<span class="pt"${ltr?"":' dir="ltr"'}>${esc(t)}</span>`;return `<div class="pic">`+String(s).split("\n").map(l=>{if(!l.trim())return `<div class="pl">&nbsp;</div>`;const dg=BX.test(l)||!AW.test(l);const m=l.match(/[A-Za-z؀-ۿ]/);const d=dg?"ltr":(m&&LA.test(m[0])?"ltr":"rtl");return `<div class="pl" dir="${d}">`+(dg?l:l.trim()).split(/(\s+)/).map(t=>tk(t,d==="ltr")).join("")+`</div>`}).join("")+`</div>`}
+/* RTL/LTR rendering (one rule for every question, option, explanation, hint and drawing).
+   A run of non-Arabic text inside an Arabic sentence follows the Arabic reading order (right to left), so
+   sequences, lists, number sentences and arrows read in the same order Fares reads the sentence.
+   Only English text (lowercase words, or codes like 3B) stays left to right. Rows written without spaces
+   (⬛⬛🔴, ➡️⬆️, HELLO) are one token and always keep their left-to-right shape.
+   Arrows used as connectors (X ← Y / X → Y) are drawn pointing in the reading direction of their run. */
+const BIDI={AL:/[ء-ي]/,ARD:/[٠-٩۰-۹]/,ARP:/[،؛؟]/,EN:/[a-z]{2,}|\d[A-Za-z]|[A-Za-z]\d/,LAT:/[A-Za-z]/,SYM:/\p{Extended_Pictographic}|[←-⇿⌀-⏿①-➿⬀-⯿\u{1F100}-\u{1F1FF}]/u,ARW:/^[←→]$/,seg:typeof Intl!=="undefined"&&Intl.Segmenter?new Intl.Segmenter():null};
+function symCount(t){let n=0;for(const g of BIDI.seg?Array.from(BIDI.seg.segment(t),x=>x.segment):Array.from(t))if(BIDI.SYM.test(g))n++;return n}
+function lineFlow(l){if(BIDI.AL.test(l))return "rtl";if(BIDI.EN.test(l))return "ltr";if(BIDI.ARD.test(l)||BIDI.ARP.test(l))return "rtl";const a=(l.match(/←/g)||[]).length,b=(l.match(/→/g)||[]).length;return a>b?"rtl":"ltr"}
+/* split into tokens; arrows are their own tokens. A connector arrow has a non-arrow token on both sides on the same line. */
+function toks(s){return s.split(/(\s+|[←→])/).filter(t=>t!=="")}
+function fixArrows(ts,dir){const want=dir==="rtl"?"←":"→";const isT=t=>!/^\s+$/.test(t)&&!BIDI.ARW.test(t)&&!/^[↑↓⬅➡⬆⬇]/.test(t);return ts.map((t,i)=>{if(!BIDI.ARW.test(t)||t===want)return t;let p=i-1;while(p>=0&&/^\s+$/.test(ts[p]))p--;let n=i+1;while(n<ts.length&&/^\s+$/.test(ts[n]))n++;return (p>=0&&n<ts.length&&isT(ts[p])&&isT(ts[n]))?want:t})}
+function tokH(t,dir){if(/^\s+$/.test(t)||BIDI.AL.test(t))return esc(t);if(dir==="rtl"&&(BIDI.LAT.test(t)||symCount(t)>=2)){const m=t.match(/^([(\[«]*)([\s\S]*?)([.,،؛:!?؟)\]»]*)$/);return esc(m[1])+(m[2]?`<span class="bl" dir="ltr">${esc(m[2])}</span>`:"")+esc(m[3])}return esc(t)}
+/* an Arabic line: Arabic words stay as they are; each non-Arabic stretch is either English (LTR island) or follows the line (RTL) */
+function bdLine(l){if(/^\s*$/.test(l))return esc(l);const dir=lineFlow(l);let ts=toks(l);
+  if(!BIDI.AL.test(l)){ts=fixArrows(ts,dir);return dir==="ltr"?`<span class="bl" dir="ltr">${esc(ts.join(""))}</span>`:`<span class="bl" dir="rtl">${ts.map(t=>tokH(t,"rtl")).join("")}</span>`}
+  // group English stretches (consecutive non-Arabic tokens that contain English) into LTR islands
+  const out=[];let run=[];const flush=()=>{if(!run.length)return;const txt=run.join("");const lead=txt.match(/^\s*/)[0],trail=txt.slice(lead.length).match(/\s*$/)[0];const core=txt.slice(lead.length,txt.length-trail.length);
+    if(core&&BIDI.EN.test(core)){out.push(esc(lead)+`<span class="bl" dir="ltr">${esc(fixArrows(toks(core),"ltr").join(""))}</span>`+esc(trail))}else out.push(...run.map(t=>({t})));run=[]};
+  for(const t of ts){if(BIDI.AL.test(t)){flush();out.push({t})}else run.push(t)}flush();
+  // fix connector arrows across the RTL part (Arabic words count as neighbours)
+  const flat=out.map(x=>typeof x==="string"?"\u0001":x.t);const fx=fixArrows(flat,"rtl");
+  return out.map((x,i)=>typeof x==="string"?x:tokH(fx[i],"rtl")).join("")}
+function bd(s){return String(s??"").split("\n").map(bdLine).join("\n")}
+/* drawings: lines with box-drawing characters, or without a real Arabic sentence, are spatial diagrams (kept left to right
+   exactly as typed), unless they are a ← chain, which reads right to left. */
+function picH(s){const AW=/[ء-ي]{3,}/,BX=/[─-╿]/;return `<div class="pic">`+String(s).split("\n").map(l=>{if(!l.trim())return `<div class="pl">&nbsp;</div>`;
+  if(!BX.test(l)&&AW.test(l))return `<div class="pl" dir="rtl">${bdLine(l.trim())}</div>`;
+  const a=(l.match(/←/g)||[]).length,b=(l.match(/→/g)||[]).length;
+  if(!BX.test(l)&&!BIDI.EN.test(l)&&a>b)return `<div class="pl" dir="rtl">`+fixArrows(toks(l.trim()),"rtl").map(t=>/^\s+$/.test(t)?t:BIDI.AL.test(t)||BIDI.ARD.test(t)?`<span class="pt ar">${esc(t)}</span>`:`<span class="pt" dir="ltr">${esc(t)}</span>`).join("")+`</div>`;
+  return `<div class="pl" dir="ltr">`+toks(l).map(t=>/^\s+$/.test(t)?t:BIDI.AL.test(t)||BIDI.ARP.test(t)?`<span class="pt ar">${esc(t)}</span>`:`<span class="pt">${esc(t)}</span>`).join("")+`</div>`}).join("")+`</div>`}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ar=n=>Number(n).toLocaleString("ar-EG");
 const tc=t=>`--tc:var(--t-${["beb","math","fly","quran","school"].includes(t)?t:"mix"})`;
@@ -201,7 +230,7 @@ const todayISO=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Riyadh",year:
 const dt=iso=>new Date(iso+"T12:00:00Z");
 const fmtDay=(iso,o={weekday:"long",day:"numeric",month:"long"})=>dt(iso).toLocaleDateString("ar-SA",{calendar:"gregory",timeZone:"UTC",...o});
 const daysTo=iso=>Math.round((dt(iso)-dt(todayISO()))/864e5);
-const normNum=s=>String(s??"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٫,]/g,".").replace(/\s+/g,"").trim();
+const normNum=s=>String(s??"").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c\u0640]/g,"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٫,]/g,".").replace(/\s+/g,"").trim();
 const trackName=id=>id==="mix"?"مراجعة شاملة":(S.tracks[id]?.name||id);
 
 function isDone(t){return !!S.done[t.id]||S.attempts.some(a=>a.taskId===t.id)}
@@ -318,7 +347,7 @@ function attCard(a,student){
   const qq=(S.quizzes[a.quizId]?.questions||[]).filter(x=>x.type!=="lesson"),ans=(a.answers||[]).filter(x=>!x.lesson);
   const when=new Date(a.at).toLocaleString("ar-SA",{calendar:"gregory",timeZone:"Asia/Riyadh",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
   return `<details class="att" style="${tc(a.track)}"><summary><span class="t">${esc(a.quizTitle||a.quizId||"اختبار")}</span>${a.total?`<span class="pill ${p>=.8?"good":p>=.5?"warn":"bad"} num">${ar(a.score)} من ${ar(a.total)}</span>`:""}${!student&&pn.level?`<span class="pill">${esc(pn.level)}</span>`:""}${nth>1?`<span class="pill num">إعادة ${ar(nth)}</span>`:""}<span class="hint num">${when}</span></summary>
-  <div class="body"><div class="row"><div><button class="btn sm" data-quiz="${esc(a.quizId)}" data-task="${esc(a.taskId||"")}">أعيد الحل من جديد</button></div></div>${ans.map((x,i)=>`<div class="ans"><div class="q">${ar(i+1)}. ${esc(x.q||qq[i]?.q||"")}</div><div class="a ${x.correct===true?"ok":x.correct===false?"no":""}">${x.correct===true?"✓ ":x.correct===false?"✗ ":"✎ "}${esc(x.given||(x.correct===true?"صح":"(بدون إجابة)"))}${x.correct===false?` · الصح: ${esc(x.right)}`:""}</div></div>`).join("")}
+  <div class="body"><div class="row"><div><button class="btn sm" data-quiz="${esc(a.quizId)}" data-task="${esc(a.taskId||"")}">أعيد الحل من جديد</button></div></div>${ans.map((x,i)=>`<div class="ans"><div class="q">${ar(i+1)}. ${bd(x.q||qq[i]?.q||"")}</div><div class="a ${x.correct===true?"ok":x.correct===false?"no":""}">${x.correct===true?"✓ ":x.correct===false?"✗ ":"✎ "}${bd(x.given||(x.correct===true?"صح":"(بدون إجابة)"))}${x.correct===false?` · الصح: ${bd(x.right)}`:""}</div></div>`).join("")}
   ${student?"":`${pn.note?`<p class="note">ملاحظة بابا: ${esc(pn.note)}</p>`:""}
   <form class="mark-form" data-attform="${esc(a.id)}"><select id="al-${esc(a.id)}"><option value="">كيف أنجزه؟</option>${LEVELS.map(l=>`<option ${pn.level===l?"selected":""}>${l}</option>`).join("")}</select><input type="text" id="an-${esc(a.id)}" placeholder="ملاحظة بابا" value="${esc(pn.note||"")}"><button class="btn sm">حفظ</button></form>`}</div></details>`
 }
