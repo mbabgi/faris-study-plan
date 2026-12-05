@@ -154,7 +154,7 @@ textarea{width:100%;min-height:110px;resize:vertical}
 .numin{font-size:1.4rem;padding:12px 14px;width:100%;text-align:center;font-family:var(--display)}
 .fb{border-radius:var(--r);padding:12px 14px;font-weight:500}
 .fb.ok{background:var(--good-soft);color:var(--good)} .fb.no{background:var(--bad-soft);color:var(--bad)}
-.pic{white-space:pre;direction:ltr;unicode-bidi:isolate;text-align:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",monospace;font-size:1.55rem;line-height:1.3;letter-spacing:2px;margin:10px auto;padding:10px;background:var(--surface,#fff);border:1px solid var(--line,#ddd);border-radius:12px;overflow-x:auto;max-width:100%}.fb .pic{font-size:1.35rem}.fb p{white-space:pre-line}.bl{unicode-bidi:isolate;direction:ltr}.bl[dir=rtl]{direction:rtl}
+.pic{white-space:pre;direction:ltr;unicode-bidi:isolate;text-align:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",monospace;font-size:1.55rem;line-height:1.3;letter-spacing:2px;margin:10px auto;padding:10px;background:var(--surface,#fff);border:1px solid var(--line,#ddd);border-radius:12px;overflow-x:auto;max-width:100%}.fb .pic{font-size:1.35rem}.fb p{white-space:pre-line}.bl{unicode-bidi:isolate;direction:ltr}.sechead{border-inline-start:5px solid var(--tc);padding-inline-start:14px}.sechead .date{color:var(--tc)}.goal{background:var(--sunk);border-radius:12px;padding:10px 12px;margin:10px 0}.goal small{display:block;color:var(--muted,#666);font-size:.8rem}.goal p{margin:2px 0 0;font-weight:600}h3.sub{margin:14px 0 6px;font-size:.95rem}nav.tabs{overflow-x:auto;scrollbar-width:none}nav.tabs a{white-space:nowrap}.bar .lbl small{font-weight:400;opacity:.7}.bl[dir=rtl]{direction:rtl}
 .pic .pl{white-space:pre;text-align:center;min-height:1.3em}.pic .pt{unicode-bidi:isolate}.pic .ar{letter-spacing:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:.75em}.pic .pl[dir=rtl]{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:1.1rem;white-space:normal;letter-spacing:0}.pic .pl[dir=rtl] .ar{font-size:1em}
 .fb p{color:var(--ink);font-weight:400;margin-top:4px}
 .qact{display:flex;gap:10px;justify-content:flex-end}
@@ -180,11 +180,11 @@ textarea{width:100%;min-height:110px;resize:vertical}
 <div class="sheet" id="sheet" hidden></div>
 
 <script>
-const PTABS=[["today","اليوم"],["week","الأسبوع"],["tracks","الأولويات"],["exams","المواعيد"],["results","النتائج"]];
-const STABS=[["today","اليوم"],["myweek","أسبوعي"],["mine","أدائي"]];
+const PTABS=[["today","اليوم"],["week","الأسبوع"],["school","🏫 المدرسة"],["mawhiba","🧠 موهبة"],["english","🇬🇧 الإنجليزي"],["results","النتائج"]];
+const STABS=[["today","اليوم"],["myweek","أسبوعي"],["school","🏫 المدرسة"],["mawhiba","🧠 موهبة"],["english","🇬🇧 الإنجليزي"],["mine","أدائي"]];
 const TABS_=()=>S.mode==="student"?STABS:PTABS;
 const LEVELS=["مستقل","بتلميح","احتاج شرح"];
-const S={mode:"student",owner:false,pinHash:null,pnotes:{},config:null,tracks:{},exams:[],tasks:[],quizzes:{},attempts:[],done:{},loaded:new Set(),status:"loading",me:null,run:null};
+const S={mode:"student",owner:false,pinHash:null,pnotes:{},config:null,tracks:{},exams:[],tasks:[],quizzes:{},sections:{},milestones:[],steps:[],attempts:[],done:{},loaded:new Set(),status:"loading",me:null,run:null};
 let db=null,user=null;
 const API="https://script.google.com/macros/s/AKfycbzH3tZRA40BiJULzbxclFeQ0414ecUWQAw-gMlST5lVxRCm50pTX4H--wwxJ13D32bcHw/exec";
 async function gs(fn,...args){
@@ -256,7 +256,7 @@ function render(){normAtt();
   if(S.status==="loading"){m.innerHTML=`<div class="empty">جاري تحميل خطة فارس…</div>`;return}
   if(S.status==="error"){m.innerHTML=`<div class="empty"><h2>ما قدرنا نحمّل الخطة</h2><p style="margin-top:8px">تأكد من الإنترنت ثم حدّث الصفحة. إذا تكررت، قل لبابا.</p></div>`;return}
   if(!S.tasks.length){m.innerHTML=`<div class="empty">الخطة لسه ما نزلت. بتظهر هنا أول ما يجهزها بابا.</div>`;return}
-  m.innerHTML=({today:vToday,week:vWeek,tracks:vTracks,exams:vExams,results:vResults,myweek:vMyWeek,mine:vMine})[r]();
+  m.innerHTML=({today:vToday,week:vWeek,tracks:vTracks,exams:vExams,results:vResults,myweek:vMyWeek,mine:vMine,school:()=>vSection("school"),mawhiba:()=>vSection("mawhiba"),english:()=>vSection("english")})[r]();
 }
 
 function countdownChips(){
@@ -330,6 +330,46 @@ function vExams(){
   return `<section><h1>المواعيد والمقررات</h1><p class="lede">من جدول بنان للفترة الثانية، ومواعيد بيبراس. موعد Flyers تحدده المدرسة.</p></section>
   <div class="timeline">${ex.map(e=>{const d=daysTo(e.date);return `<div class="ev ${d<0?"past":""}" style="${tc(e.track)}"><div class="d">${fmtDay(e.date,{day:"numeric",month:"short"})}<small>${fmtDay(e.date,{weekday:"long"})}</small></div><div style="min-width:0"><b>${esc(e.title)}</b><div class="s">${esc(e.scope)}</div></div><div class="cd"><span class="pill ${d>=0&&d<=7?"warn":""} num">${d<0?"انتهى":d===0?"اليوم":"بعد "+ar(d)+" يوم"}</span></div></div>`}).join("")}</div>`
 }
+/* ===== Sections: المدرسة · موهبة · الإنجليزي =====
+   Content lives in the Sheet (collections sections, milestones, steps); the defaults below only fill gaps. */
+const SEC_DEF={
+ school:{name:"المدرسة",icon:"🏫",order:1,tracks:["math","school","quran"],goal:"مستوى ممتاز وثابت في كل مادة، ونعالج نقاط الضعف أول بأول قبل الاختبارات."},
+ mawhiba:{name:"موهبة",icon:"🧠",order:2,tracks:["beb","mq"],goal:"يتأهل لبرامج موهبة: درجة عالية في مقياس موهبة، ومستوى متقدم في بيبراس كل سنة."},
+ english:{name:"الإنجليزي",icon:"🇬🇧",order:3,tracks:["fly","eng"],goal:"يتقن المهارات الخمس بمستوى أعلى من المرحلة اللي بيختبرها، عشان أي اختبار كامبردج يجيه يكون أسهل من المطلوب."}};
+const ESKILLS=[["reading","القراءة","📖"],["writing","الكتابة","✍️"],["spelling","الإملاء","🔤"],["listening","الاستماع","🎧"],["speaking","المحادثة","🗣️"]];
+const LADDER_DEF=[{id:"starters",name:"Pre A1 Starters"},{id:"movers",name:"A1 Movers",status:"done",note:"يناير ٢٠٢٦: المحادثة ٥/٥، الاستماع ٤/٥، القراءة والكتابة ٢/٥"},{id:"flyers",name:"A2 Flyers",status:"now"},{id:"ket",name:"A2 Key for Schools"},{id:"pet",name:"B1 Preliminary for Schools"}];
+const KINDS={test:["اختبار","warn"],program:["برنامج",""],decision:["قرار","bad"],action:["إجراء",""]};
+function secs(){return Object.entries(SEC_DEF).map(([id,d])=>({id,...d,...(S.sections?.[id]||{})})).sort((a,b)=>a.order-b.order)}
+function secOf(track){if(!track||track==="mix")return null;const t=S.tracks[track];if(t?.section)return t.section;for(const s of secs())if((s.tracks||[]).includes(track))return s.id;return "school"}
+function secTracks(id){const s=secs().find(x=>x.id===id);const ids=new Set(s.tracks||[]);for(const [k,t] of Object.entries(S.tracks))if(secOf(k)===id)ids.add(k);return [...ids]}
+function eskillOf(q,qid){if(q?.eskill)return q.eskill;const k=(qid||"")+" "+(q?.skill||"")+" "+(q?.title||"");if(/spell|إملاء|تهجئ/i.test(k))return "spelling";if(/writ|كتابة/i.test(k))return "writing";if(/listen|استماع/i.test(k))return "listening";if(/speak|محادثة|تحدث/i.test(k))return "speaking";if(/read|قراءة/i.test(k))return "reading";return null}
+function masteryWhere(f){const m={};for(const a of S.attempts){if(!(a.total>0)||!f(a))continue;if(!m[a.quizId]||a.at<m[a.quizId].at)m[a.quizId]=a}const l=Object.values(m);return l.length?{p:Math.round(l.reduce((s,a)=>s+a.score/a.total,0)/l.length*100),n:l.length}:null}
+function barH(label,ms,style){return `<div class="bar" style="${style||""}"><div class="lbl"><span>${label}</span><b class="num">${ms===null?"بانتظار أول اختبار":ar(ms.p)+"٪"+(ms.n?` <small>(${ar(ms.n)} اختبار)</small>`:"")}</b></div><div class="meter"><i style="width:${ms?ms.p:0}%"></i></div></div>`}
+function secItems(id){const tr=new Set(secTracks(id));
+ const ms=(S.milestones||[]).filter(m=>m.section===id).map(m=>({...m,src:"m"}));
+ const ex=S.exams.filter(e=>tr.has(e.track)).map(e=>({id:e.id,date:e.date,title:e.title,note:e.scope,kind:"test",src:"e",track:e.track}));
+ return [...ms,...ex].sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"))}
+function msH(m){const d=m.date?daysTo(m.date):null,k=KINDS[m.kind]||KINDS.action,done=m.status==="done"||(m.src==="e"&&d<0);
+ return `<div class="ev ${done?"past":""}" style="${tc(m.track||"mix")}"><div class="d">${m.date?fmtDay(m.date,{day:"numeric",month:"short"}):"—"}<small>${m.date?fmtDay(m.date,{weekday:"long"}):"بدون تاريخ"}</small></div><div style="min-width:0"><b>${bd(m.title)}</b> <span class="pill ${k[1]}">${k[0]}</span>${m.status==="decide"?` <span class="pill bad">ينتظر قرار</span>`:""}${m.note?`<div class="s">${bd(m.note)}</div>`:""}${m.link?`<div class="s"><a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.linkLabel||"الرابط")}</a></div>`:""}</div><div class="cd">${done?`<span class="pill good">✓</span>`:d===null?"":`<span class="pill ${d<=7?"warn":""} num">${d===0?"اليوم":d<0?"فات":"بعد "+ar(d)+" يوم"}</span>`}</div></div>`}
+function weekStartOf(iso){const d=dt(iso);const wd=d.getUTCDay();return addDays(iso,-((wd+1)%7))} /* week starts Saturday */
+function vSection(id){const s=secs().find(x=>x.id===id),tr=new Set(secTracks(id)),td=todayISO(),stu=S.mode==="student";
+ const items=secItems(id),next=items.find(m=>m.date&&daysTo(m.date)>=0&&m.status!=="done");
+ const wk=(stu?[...weekTasks().filter(t=>t.day<td),...upcoming7()]:weekTasks()).filter(t=>tr.has(t.track));const uniq=[...new Map(wk.map(t=>[t.id,t])).values()];
+ const todayL=uniq.filter(t=>t.day===td),rest=uniq.filter(t=>t.day!==td&&!isDone(t)),dn=uniq.filter(isDone).length;
+ let h=`<section class="sechead" style="${tc([...tr][0])}"><p class="date">${s.icon} قسم ${esc(s.name)}</p><h1>${esc(s.name)}</h1><div class="goal"><small>الهدف البعيد${s.goalLabel?" · "+esc(s.goalLabel):""}</small><p>${bd(s.goal)}</p></div>${next?`<p class="hint">الموعد الجاي: <b>${bd(next.title)}</b> · ${daysTo(next.date)===0?"اليوم":"بعد "+ar(daysTo(next.date))+" يوم"}</p>`:""}</section>`;
+ h+=`<section><h2>هالأسبوع <span class="pill num">${ar(dn)} من ${ar(uniq.length)}</span></h2>${todayL.length?todayL.map(taskCard).join(""):""}${rest.length?(todayL.length?`<h3 class="sub">الباقي</h3>`:"")+rest.map(taskCard).join(""):""}${!todayL.length&&!rest.length?`<div class="empty">${uniq.length?"خلصت مهام هالقسم هالأسبوع 👏":"ما فيه مهام لهالقسم هالأسبوع."}</div>`:""}</section>`;
+ const steps=(S.steps||[]).filter(x=>x.section===id).sort((a,b)=>(a.week||"").localeCompare(b.week||"")||(a.order||0)-(b.order||0));
+ if(steps.length||id==="mawhiba"){const cw=weekStartOf(td);const weeks=[...new Set(steps.map(x=>x.week||""))];
+  h+=`<section><h2>خطوات نحو الهدف</h2>${steps.length?`<div class="days">${weeks.map(w=>{const st=steps.filter(x=>(x.week||"")===w),cur=w&&w<=cw&&addDays(w,6)>=cw;const old=w&&addDays(w,6)<td;return `<div class="day ${cur?"today":""}" ${old&&stu?'hidden':''}><h3><span>${w?"أسبوع "+fmtDay(w,{day:"numeric",month:"long"}):"قادم"}${cur?" · هالأسبوع":""}</span><span class="pill num">${ar(st.filter(x=>x.status==="done").length)}/${ar(st.length)}</span></h3><ul>${st.map(x=>`<li><span class="check ${x.status==="done"?"on":""}">${x.status==="done"?"✓":""}</span><span class="t">${bd(x.title)}${x.note?`<span class="hint"> · ${bd(x.note)}</span>`:""}</span></li>`).join("")}</ul></div>`}).join("")}</div>`:`<div class="empty">الخطوات الأسبوعية بتنزل هنا.</div>`}</section>`}
+ if(items.length)h+=`<section><h2>${id==="school"?"الاختبارات والمواعيد":"المواعيد والقرارات"}</h2><div class="timeline">${items.filter(m=>!stu||m.kind!=="decision").map(msH).join("")}</div></section>`;
+ if(id==="english"){const lad=(s.ladder||LADDER_DEF);
+  h+=`<section><h2>المهارات الخمس</h2><p class="lede">نقيس كل مهارة لحالها. الهدف إن كل مهارة تكون فوق مستوى الاختبار الجاي.</p><div class="track"><div class="bars">${ESKILLS.map(([k,n,ic])=>barH(ic+" "+n,masteryWhere(a=>tr.has(a.track)&&eskillOf(S.quizzes[a.quizId],a.quizId)===k),tc("fly"))).join("")}</div></div></section>`;
+  h+=`<section><h2>سلّم كامبردج</h2><div class="timeline">${lad.map(l=>`<div class="ev ${l.status==="done"?"past":""}" style="${tc("fly")}"><div class="d" dir="ltr" style="font-size:.8rem">${esc(l.name)}</div><div style="min-width:0"><b>${l.status==="done"?"خلصها":l.status==="now"?"المرحلة الحالية":"بعدها"}</b>${l.note?`<div class="s">${bd(l.note)}</div>`:""}</div><div class="cd">${l.status==="done"?`<span class="pill good">✓</span>`:l.status==="now"?`<span class="pill warn">الحين</span>`:""}</div></div>`).join("")}</div></section>`}
+ else{const bars=[...tr].filter(t=>S.tracks[t]||S.attempts.some(a=>a.track===t)).map(t=>barH(esc(trackName(t)),masteryWhere(a=>a.track===t),tc(t)));if(bars.length)h+=`<section><h2>المستوى</h2><p class="lede">متوسط أول محاولة في كل اختبار.</p><div class="track"><div class="bars">${bars.join("")}</div></div></section>`}
+ const at=S.attempts.filter(a=>tr.has(a.track)).sort((a,b)=>(b.at||"").localeCompare(a.at||""));
+ h+=`<section><h2>${stu?"اختباراتي في هالقسم":"نتائج هالقسم"}</h2>${at.length?at.slice(0,stu?50:30).map(a=>attCard(a,stu)).join(""):`<div class="empty">ما فيه نتائج للحين.</div>`}</section>`;
+ return h}
+
 function vResults(){
   const at=[...S.attempts].sort((a,b)=>(b.at||"").localeCompare(a.at||""));
   const scored=at.filter(a=>a.total>0);
@@ -456,8 +496,8 @@ async function boot(){
   S.timer=setTimeout(()=>{if(S.status==="loading"){S.status="error";render()}},20000);
   try{
     const st=await gs("getState");
-    S.config=null;S.tracks={};S.exams=[];S.tasks=[];S.quizzes={};
-    for(const x of st.data){if(x.c==="config"&&x.id==="main")S.config=x.d;else if(x.c==="tracks")S.tracks[x.id]=x.d;else if(x.c==="exams")S.exams.push({id:x.id,...x.d});else if(x.c==="tasks")S.tasks.push({id:x.id,...x.d});else if(x.c==="quizzes")S.quizzes[x.id]=x.d}
+    S.config=null;S.tracks={};S.exams=[];S.tasks=[];S.quizzes={};S.sections={};S.milestones=[];S.steps=[];
+    for(const x of st.data){if(x.c==="config"&&x.id==="main")S.config=x.d;else if(x.c==="tracks")S.tracks[x.id]=x.d;else if(x.c==="exams")S.exams.push({id:x.id,...x.d});else if(x.c==="tasks")S.tasks.push({id:x.id,...x.d});else if(x.c==="quizzes")S.quizzes[x.id]=x.d;else if(x.c==="sections")S.sections[x.id]=x.d;else if(x.c==="milestones")S.milestones.push({id:x.id,...x.d});else if(x.c==="steps")S.steps.push({id:x.id,...x.d})}
     S.attempts=st.attempts||[];S.done={};(st.done||[]).forEach(d=>S.done[d.taskId]={done:true,at:d.at});
     S.status="ready";
   }catch(e){S.status="error"}
