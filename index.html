@@ -239,6 +239,7 @@ function latestByQuiz(track){const m={};for(const a of S.attempts){if(track&&a.t
 function mastery(track){const l=latestByQuiz(track);if(!l.length)return null;return Math.round(l.reduce((s,a)=>s+a.score/a.total,0)/l.length*100)}
 const addDays=(iso,n)=>{const d=dt(iso);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 function upcoming7(){const td=todayISO(),end=addDays(td,6);return S.tasks.filter(t=>t.day>=td&&t.day<=end).sort((a,b)=>a.day.localeCompare(b.day)||a.order-b.order)}
+function taskRank(t){if(isDone(t))return 2;return (t.quizId&&S.quizzes[t.quizId])?0:1}
 function weekPct(){const w=weekTasks();if(!w.length)return 0;return Math.round(w.filter(isDone).length/w.length*100)}
 
 function ring(p){return `<svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" fill="none" stroke="var(--sunk)" stroke-width="5"/><circle cx="23" cy="23" r="19" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(2*Math.PI*19).toFixed(1)}" stroke-dashoffset="${(2*Math.PI*19*(1-p/100)).toFixed(1)}"/></svg><span class="num">${ar(p)}٪</span>`}
@@ -286,9 +287,9 @@ function taskCard(t){
 }
 function vToday(){
   const td=todayISO(),w=S.mode==="student"?[...weekTasks().filter(t=>t.day<td),...upcoming7()]:weekTasks();
-  let list=w.filter(t=>t.day===td),label="جلسة اليوم";
+  let list=w.filter(t=>t.day===td).sort((a,b)=>taskRank(a)-taskRank(b)||a.order-b.order),label="جلسة اليوم";
   if(!list.length){const nx=w.find(t=>!isDone(t));list=nx?w.filter(t=>t.day===nx.day&&!isDone(t)):[];label=nx?"الجلسة الجاية · "+fmtDay(nx.day):"خلصت جلسات الأسبوع"}
-  const left=w.filter(t=>!isDone(t)&&t.day<td);
+  const left=w.filter(t=>!isDone(t)&&t.day<td).sort((a,b)=>taskRank(a)-taskRank(b)||a.day.localeCompare(b.day)||a.order-b.order);
   return `<section class="hello"><p class="date">${fmtDay(td)}</p><h1>هلا فارس 👋</h1><p class="lede">${esc(S.config?.focus||"")}</p></section>
   ${countdownChips()}
   <section><h2>${esc(label)}</h2>${list.length?list.map(taskCard).join(""):`<div class="empty">ما فيه مهام باقية هالأسبوع. شوف «${S.mode==="student"?"أدائي":"النتائج"}».</div>`}</section>
