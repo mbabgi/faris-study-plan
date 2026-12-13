@@ -289,7 +289,7 @@ function vToday(){
   const td=todayISO(),w=S.mode==="student"?[...weekTasks().filter(t=>t.day<td),...upcoming7()]:weekTasks();
   let list=w.filter(t=>t.day===td).sort((a,b)=>taskRank(a)-taskRank(b)||a.order-b.order),label="جلسة اليوم";
   if(!list.length){const nx=w.find(t=>!isDone(t));list=nx?w.filter(t=>t.day===nx.day&&!isDone(t)):[];label=nx?"الجلسة الجاية · "+fmtDay(nx.day):"خلصت جلسات الأسبوع"}
-  const left=w.filter(t=>!isDone(t)&&t.day<td).sort((a,b)=>taskRank(a)-taskRank(b)||a.day.localeCompare(b.day)||a.order-b.order);
+  const left=w.filter(t=>!isDone(t)&&t.day<td&&!t.quizId).sort((a,b)=>taskRank(a)-taskRank(b)||a.day.localeCompare(b.day)||a.order-b.order);
   return `<section class="hello"><p class="date">${fmtDay(td)}</p><h1>هلا فارس 👋</h1><p class="lede">${esc(S.config?.focus||"")}</p></section>
   ${countdownChips()}
   <section><h2>${esc(label)}</h2>${list.length?list.map(taskCard).join(""):`<div class="empty">ما فيه مهام باقية هالأسبوع. شوف «${S.mode==="student"?"أدائي":"النتائج"}».</div>`}</section>
@@ -348,7 +348,7 @@ function masteryWhere(f){const m={};for(const a of S.attempts){if(!(a.total>0)||
 function barH(label,ms,style){return `<div class="bar" style="${style||""}"><div class="lbl"><span>${label}</span><b class="num">${ms===null?"بانتظار أول اختبار":ar(ms.p)+"٪"+(ms.n?` <small>(${ar(ms.n)} اختبار)</small>`:"")}</b></div><div class="meter"><i style="width:${ms?ms.p:0}%"></i></div></div>`}
 function secItems(id){const tr=new Set(secTracks(id));
  const ms=(S.milestones||[]).filter(m=>m.section===id).map(m=>({...m,src:"m"}));
- const ex=S.exams.filter(e=>tr.has(e.track)).map(e=>({id:e.id,date:e.date,title:e.title,note:e.scope,kind:"test",src:"e",track:e.track}));
+ const ex=S.exams.filter(e=>tr.has(e.track)&&(!e.date||daysTo(e.date)>=0)).map(e=>({id:e.id,date:e.date,title:e.title,note:e.scope,kind:"test",src:"e",track:e.track}));
  return [...ms,...ex].sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"))}
 function msH(m){const d=m.date?daysTo(m.date):null,k=KINDS[m.kind]||KINDS.action,done=m.status==="done"||(m.src==="e"&&d<0);
  return `<div class="ev ${done?"past":""}" style="${tc(m.track||"mix")}"><div class="d">${m.date?fmtDay(m.date,{day:"numeric",month:"short"}):"—"}<small>${m.date?fmtDay(m.date,{weekday:"long"}):"بدون تاريخ"}</small></div><div style="min-width:0"><b>${bd(m.title)}</b> <span class="pill ${k[1]}">${k[0]}</span>${m.status==="decide"?` <span class="pill bad">ينتظر قرار</span>`:""}${m.note?`<div class="s">${bd(m.note)}</div>`:""}${m.link?`<div class="s"><a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.linkLabel||"الرابط")}</a></div>`:""}</div><div class="cd">${done?`<span class="pill good">✓</span>`:d===null?"":`<span class="pill ${d<=7?"warn":""} num">${d===0?"اليوم":d<0?"فات":"بعد "+ar(d)+" يوم"}</span>`}</div></div>`}
