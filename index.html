@@ -135,7 +135,8 @@ textarea{width:100%;min-height:110px;resize:vertical}
 .note{background:var(--accent-soft);border-radius:var(--r);padding:12px 14px;font-size:.92rem}
 
 /* Quiz sheet */
-.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html.inquiz,html.inquiz body{overscroll-behavior:none}
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 .sheet .wrap{max-width:680px;padding-block:16px 40px;display:grid;gap:18px}
 .qtop{display:flex;align-items:center;gap:12px}
 .qtop .x{background:var(--sunk);border:0;border-radius:10px;width:40px;height:40px;font-size:1.2rem;color:var(--ink);flex:none}
@@ -274,7 +275,7 @@ function taskCard(t){
   let body="";
   if(t.steps?.length)body+=`<ol>${t.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`;
   let act="";
-  if(q)act=`<button class="btn" data-quiz="${esc(t.quizId)}" data-task="${esc(t.id)}">${att?"حلّه مرة ثانية":"ابدأ الاختبار"}</button>`;
+  if(q)act=`<button class="btn" data-quiz="${esc(t.quizId)}" data-task="${esc(t.id)}">${draftOf(t.quizId)?"كمّل من وين وقفت":att?"حلّه مرة ثانية":"ابدأ الاختبار"}</button>`;
   else if(!dn)act=S.mode==="student"?`<button class="btn" data-quickdone="${esc(t.id)}">خلصتها ✓</button>`:`<button class="btn" data-mark="${esc(t.id)}">سجّل إنه خلص</button>`;
   if(t.link)act+=` <a class="btn ghost" href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.linkLabel||"فتح الرابط")}</a>`;
   const markForm=(!q&&!dn&&S.mode!=="student")?`<form class="mark-form" data-markform="${esc(t.id)}" hidden><select id="lv-${esc(t.id)}" required><option value="">كيف أنجزها فارس؟</option>${LEVELS.map(l=>`<option>${l}</option>`).join("")}</select><input type="text" id="nt-${esc(t.id)}" placeholder="ملاحظة قصيرة (اختياري)"><button class="btn sm">حفظ</button></form>`:"";
@@ -395,13 +396,24 @@ function attCard(a,student){
 }
 
 /* ---------- Quiz runner ---------- */
-function startQuiz(qid,taskId){const q=S.quizzes[qid];if(!q)return;S.run={qid,taskId,q,i:0,ans:[],checked:false,pick:null,startedAt:new Date().toISOString(),saved:false};$("#sheet").hidden=false;document.body.style.overflow="hidden";renderQuiz()}
-function closeQuiz(){stopRec(true);clearInterval(S.tm);S.run=null;$("#sheet").hidden=true;$("#sheet").innerHTML="";document.body.style.overflow="";render()}
+/* حفظ التقدم: لو تحدّثت الصفحة أو انقفل الاختبار، يكمل من نفس المكان */
+const DK="faris-draft:",OK="faris-open";
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const quizSig=q=>JSON.stringify(q.questions.map(x=>[x.type,x.q,x.title,x.options]));
+function draftOf(qid){const q=S.quizzes?.[qid];if(!q)return null;try{const d=JSON.parse(store.get(DK+qid));return d&&d.sig===quizSig(q)?d:null}catch(e){return null}}
+function saveDraft(){const R=S.run;if(!R||R.done)return;store.set(DK+R.qid,JSON.stringify({sig:quizSig(R.q),taskId:R.taskId,i:R.i,ans:R.ans,checked:R.checked,pick:R.pick,startedAt:R.startedAt}))}
+function clearDraft(qid){store.del(DK+qid);if(store.get(OK)===qid)store.del(OK)}
+function startQuiz(qid,taskId){const q=S.quizzes[qid];if(!q)return;const d=draftOf(qid);S.run={qid,taskId:taskId||d?.taskId,q,i:d?.i||0,ans:d?.ans||[],checked:!!d?.checked,pick:d?.pick??null,startedAt:d?.startedAt||new Date().toISOString(),saved:false};store.set(OK,qid);document.documentElement.classList.add("inquiz");$("#sheet").hidden=false;document.body.style.overflow="hidden";renderQuiz()}
+function resumeQuiz(){const qid=store.get(OK);if(!qid||S.run)return;if(draftOf(qid))startQuiz(qid);else store.del(OK)}
+window.addEventListener("beforeunload",e=>{const R=S.run;if(R&&!R.done&&(R.i>0||R.pick!==null)){e.preventDefault();e.returnValue=""}});
+document.addEventListener("input",e=>{const R=S.run;if(!R||R.checked||(e.target.id!=="txtAns"&&e.target.id!=="numAns"))return;R.pick=e.target.value;saveDraft()});
+function closeQuiz(){stopRec(true);clearInterval(S.tm);S.run=null;store.del(OK);document.documentElement.classList.remove("inquiz");$("#sheet").hidden=true;$("#sheet").innerHTML="";document.body.style.overflow="";render()}
 function tickQ(){const R=S.run;if(!R||R.checked){clearInterval(S.tm);return}const left=Math.max(0,180-Math.floor((Date.now()-R.tqs)/1000));const el=$("#qTimer");if(el){el.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");el.classList.toggle("low",left<=30)}if(left===0){clearInterval(S.tm);timeUp()}}
 function timeUp(){const R=S.run,it=R.q.questions[R.i];if(it.type==="text"){nextQ();return}if(it.type==="mc"&&R.pick!==null||(it.type==="num"||it.type==="word")&&($("#numAns")?.value||"").trim()){checkQ();return}const right=it.type==="mc"?it.options[it.answer]:[].concat(it.answer)[0];R.ans[R.i]={q:it.q,given:"",correct:false,right};R.checked=true;renderQuiz()}
 function renderQuiz(){
   const R=S.run,q=R.q,dir=q.ltr?"ltr":"rtl",sh=$("#sheet");
-  if(R.i>=q.questions.length)return renderScore();
+  if(R.i>=q.questions.length){saveDraft();return renderScore()}
+  saveDraft();
   const it=q.questions[R.i];
   const prog=q.questions.map((x,i)=>{const a=R.ans[i];return `<i class="${i===R.i?"cur":a?(a.correct===true?"ok":a.correct===false?"no":"txt"):""}"></i>`}).join("");
   let input="";
@@ -481,7 +493,7 @@ async function renderScore(){
   if(R.saved)return;R.saved=true;
   try{
     const rec={taskId:R.taskId||null,quizId:R.qid,quizTitle:q.title,track:q.track,score:sc,total:tot,answers:R.ans};
-    const r=await gs("saveAttempt",rec);S.attempts.push({...rec,id:r.id,at:r.at});
+    const r=await gs("saveAttempt",rec);S.attempts.push({...rec,id:r.id,at:r.at});R.done=true;clearDraft(R.qid);
     $("#saveState")&&($("#saveState").textContent="تم حفظ النتيجة، وبابا بيشوفها. شوف «أدائي».");
   }catch(e){$("#saveState")&&($("#saveState").textContent="ما انحفظت النتيجة ("+(e?.code||"خطأ")+"). صوّر الشاشة وأرسلها لبابا.");R.saved=false}
 }
@@ -547,6 +559,7 @@ async function boot(){
     S.status="ready";
   }catch(e){S.status="error"}
   clearTimeout(S.timer);render();
+  if(S.status==="ready")resumeQuiz();
 }
 boot();
 </script>
