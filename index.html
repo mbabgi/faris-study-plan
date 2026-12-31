@@ -408,7 +408,7 @@ function resumeQuiz(){const qid=store.get(OK);if(!qid||S.run)return;if(draftOf(q
 window.addEventListener("beforeunload",e=>{const R=S.run;if(R&&!R.done&&(R.i>0||R.pick!==null)){e.preventDefault();e.returnValue=""}});
 document.addEventListener("input",e=>{const R=S.run;if(!R||R.checked||(e.target.id!=="txtAns"&&e.target.id!=="numAns"))return;R.pick=e.target.value;saveDraft()});
 function closeQuiz(){stopRec(true);clearInterval(S.tm);S.run=null;store.del(OK);document.documentElement.classList.remove("inquiz");$("#sheet").hidden=true;$("#sheet").innerHTML="";document.body.style.overflow="";render()}
-function tickQ(){const R=S.run;if(!R||R.checked){clearInterval(S.tm);return}const left=Math.max(0,180-Math.floor((Date.now()-R.tqs)/1000));const el=$("#qTimer");if(el){el.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");el.classList.toggle("low",left<=30)}if(left===0){clearInterval(S.tm);timeUp()}}
+function tickQ(){const R=S.run;if(!R||R.checked){clearInterval(S.tm);return}const left=Math.max(0,(R.q.secPerQ||180)-Math.floor((Date.now()-R.tqs)/1000));const el=$("#qTimer");if(el){el.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");el.classList.toggle("low",left<=30)}if(left===0){clearInterval(S.tm);timeUp()}}
 function timeUp(){const R=S.run,it=R.q.questions[R.i];if(it.type==="text"){nextQ();return}if(it.type==="mc"&&R.pick!==null||(it.type==="num"||it.type==="word")&&($("#numAns")?.value||"").trim()){checkQ();return}const right=it.type==="mc"?it.options[it.answer]:[].concat(it.answer)[0];R.ans[R.i]={q:it.q,given:"",correct:false,right};R.checked=true;renderQuiz()}
 function renderQuiz(){
   const R=S.run,q=R.q,dir=q.ltr?"ltr":"rtl",sh=$("#sheet");
